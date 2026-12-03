@@ -4,11 +4,12 @@ from base64 import b64encode
 from codecs import getwriter
 from contextlib import contextmanager
 from inspect import isgenerator
-from os import chmod, close, makedirs, remove
+from os import chmod, close, environ, makedirs, remove
 from os.path import dirname, exists
 from random import shuffle
 from sys import stderr, stdout
 from tempfile import mkstemp
+from threading import Lock
 
 from requests import get
 
@@ -93,6 +94,52 @@ def error_context(**kwargs):
         raise exc from ErrorContext(repr(kwargs))
 
 
+FAULT_PLACEHOLDER = "<fault>"
+MIN_MASKED_LENGTH = 8
+_masked_values = ()
+_masked_values_lock = Lock()
+_show_faults = False
+
+
+def show_faults():
+    """
+    Stops mask_faults() from hiding values, for commands whose purpose
+    is to show them (bw pw, bw metadata --resolve-faults).
+    """
+    global _show_faults
+    _show_faults = True
+
+
+def _register_fault_value(value):
+    """
+    Remembers a resolved Fault value so mask_faults() can hide it.
+    Multi-line values are also registered line by line because diffs
+    show them one line at a time.
+    """
+    global _masked_values
+    if not isinstance(value, str):
+        return
+    candidates = {value.strip()} | {line.strip() for line in value.splitlines()}
+    new = {c for c in candidates if len(c) >= MIN_MASKED_LENGTH} - set(_masked_values)
+    if not new:
+        return
+    with _masked_values_lock:
+        _masked_values = tuple(sorted(set(_masked_values) | new, key=len, reverse=True))
+
+
+def mask_faults(text):
+    """
+    Replaces resolved Fault values in text with FAULT_PLACEHOLDER, unless
+    show_faults() was called or BW_SHOW_FAULTS=1.
+    """
+    if _show_faults or environ.get("BW_SHOW_FAULTS") == "1":
+        return text
+    for value in _masked_values:
+        if value in text:
+            text = text.replace(value, FAULT_PLACEHOLDER)
+    return text
+
+
 class Fault:
     """
     A proxy object for lazy access to things that may not really be
@@ -133,6 +180,7 @@ class Fault:
                 if isinstance(self._value, Fault):
                     self._value = self._value.value
                 self._available = True
+                _register_fault_value(self._value)
             except FaultUnavailable as exc:
                 self._available = False
                 self._exc = exc

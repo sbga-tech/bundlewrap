@@ -13,7 +13,7 @@ import termios
 from time import time
 from threading import Event, Lock, Thread
 
-from . import STDERR_WRITER, STDOUT_WRITER
+from . import STDERR_WRITER, STDOUT_WRITER, mask_faults
 from .table import render_table, ROW_SEPARATOR
 from .text import (
     HIDE_CURSOR,
@@ -55,7 +55,7 @@ def capture_for_debug_logfile(f):
     def wrapped(self, msg, **kwargs):
         if self.debug_log_file and self._active:
             with self.lock:
-                clean_msg = ansi_clean(msg).rstrip("\n")
+                clean_msg = mask_faults(ansi_clean(msg)).rstrip("\n")
                 self.debug_log_file.write(
                     f"[{datetime.now().isoformat()}] {clean_msg}\n"
                 )
@@ -126,7 +126,7 @@ def page_lines(lines):
             stdin=PIPE,
         )
         with suppress(BrokenPipeError):
-            pager.stdin.write("\n".join(lines).encode('utf-8'))
+            pager.stdin.write(mask_faults("\n".join(lines)).encode('utf-8'))
             pager.stdin.close()
         pager.communicate()
         write_to_stream(STDOUT_WRITER, HIDE_CURSOR)
@@ -136,6 +136,7 @@ def page_lines(lines):
 
 
 def write_to_stream(stream, msg, flush=True):
+    msg = mask_faults(msg)
     with suppress(BrokenPipeError):
         if TTY:
             stream.write(msg)
