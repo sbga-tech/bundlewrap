@@ -113,6 +113,16 @@ The point of using `repo.vault.cmd()` is that (like the other functions introduc
 
 <br>
 
+## Hiding secrets in output
+
+Once a `Fault` has been resolved, BundleWrap replaces its value with `<fault>` wherever it writes output: the terminal (including diffs shown by `bw verify` and `bw apply`), the pager and the debug log. This covers values derived through `Fault` methods such as `format_into()` and `b64encode()`, since those are Faults themselves. Multi-line values are also hidden line by line. Values shorter than 8 characters are not hidden.
+
+Values derived outside of Faults (for example by a template filter applied after rendering) and output that BundleWrap does not write itself (such as Python tracebacks) are not hidden.
+
+`bw pw` and `bw metadata --resolve-faults` show the values, since that is what they are for. Elsewhere, set `BW_SHOW_FAULTS=1` to see the real values.
+
+<br>
+
 ## Key management
 
 ### Multiple keys

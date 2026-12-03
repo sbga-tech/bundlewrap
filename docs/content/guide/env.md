@@ -84,6 +84,12 @@ Extra arguments to include in every call to `scp` BundleWrap makes. Defaults to 
 
 <br>
 
+## `BW_SHOW_FAULTS`
+
+Set to `1` to show the values of resolved Faults in output instead of hiding them. See [Handling secrets](secrets.md#hiding-secrets-in-output). Defaults to `0`.
+
+<br>
+
 ## `BW_TABLE_STYLE`
 
 By default, BundleWrap uses Unicode box-drawing characters at various points in its output. Setting this env var to one of the following values changes that behavior:

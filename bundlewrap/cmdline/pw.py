@@ -1,6 +1,7 @@
 from os.path import join
 from sys import exit
 
+from ..utils import show_faults
 from ..utils.text import mark_for_translation as _, red
 from ..utils.ui import io
 
@@ -30,6 +31,7 @@ def get_operation(args):
 
 
 def bw_pw(repo, args):
+    show_faults()
     if args['length'] < 1:
         io.stdout(_("{x} length must be > 1").format(x=red("!!!")))
         exit(1)

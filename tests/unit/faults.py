@@ -1,4 +1,7 @@
-from bundlewrap.utils import Fault
+from io import StringIO
+
+from bundlewrap.utils import Fault, FAULT_PLACEHOLDER, mask_faults
+from bundlewrap.utils.ui import write_to_stream
 
 from pytest import raises
 
@@ -413,3 +416,47 @@ def test_sort_typeerror_from_fault():
 
     with raises(TypeError):
         sorted([2, f3, f1])
+
+
+def test_mask_resolved_value():
+    f = Fault("mask resolved", lambda: "resolved-secret-1")
+    assert mask_faults("a resolved-secret-1 b") == "a resolved-secret-1 b"
+    assert f.value == "resolved-secret-1"
+    assert mask_faults("a resolved-secret-1 b") == f"a {FAULT_PLACEHOLDER} b"
+
+
+def test_mask_multiline_value_line_by_line():
+    f = Fault("mask multiline", lambda: "multi-line-one\nmulti-line-two\n")
+    f.value
+    assert mask_faults("+multi-line-two") == f"+{FAULT_PLACEHOLDER}"
+
+
+def test_mask_skips_short_values():
+    f = Fault("mask short", lambda: "short")
+    f.value
+    assert mask_faults("short") == "short"
+
+
+def test_mask_longest_value_first():
+    Fault("mask inner", lambda: "outer-inner-secret").value
+    Fault("mask outer", lambda: "outer-inner-secret-tail").value
+    assert mask_faults("outer-inner-secret-tail") == FAULT_PLACEHOLDER
+
+
+def test_mask_derived_value():
+    f = Fault("mask derived", lambda: "derived-secret").format_into("prefix_{}\n")
+    f.value
+    assert mask_faults("prefix_derived-secret") == FAULT_PLACEHOLDER
+
+
+def test_mask_disabled(monkeypatch):
+    Fault("mask disabled", lambda: "disabled-secret").value
+    monkeypatch.setenv("BW_SHOW_FAULTS", "1")
+    assert mask_faults("disabled-secret") == "disabled-secret"
+
+
+def test_write_to_stream_masks():
+    Fault("mask stream", lambda: "stream-secret-1").value
+    stream = StringIO()
+    write_to_stream(stream, "x stream-secret-1\n")
+    assert stream.getvalue() == f"x {FAULT_PLACEHOLDER}\n"

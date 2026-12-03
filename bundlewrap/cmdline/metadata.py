@@ -4,7 +4,7 @@ from sys import exit
 
 from ..exceptions import MetadataUnavailable
 from ..metadata import metadata_to_json
-from ..utils import Fault, list_starts_with
+from ..utils import Fault, list_starts_with, show_faults
 from ..utils.cmdline import exit_on_keyboardinterrupt, get_target_nodes
 from ..utils.dicts import (
     delete_key_at_path,
@@ -92,6 +92,8 @@ def _sort_dict_colorblind(old_dict):
 
 @exit_on_keyboardinterrupt
 def bw_metadata(repo, args):
+    if args['resolve_faults']:
+        show_faults()
     target_nodes = get_target_nodes(repo, args['targets'])
     key_paths = sorted([
         tuple(path.strip().split("/")) for path in args['keys'] if path
