@@ -131,7 +131,6 @@ class Item:
     SKIP_REASON_INTERACTIVE_ONLY = 5
     SKIP_REASON_NO_TRIGGER = 6
     SKIP_REASON_SOFTLOCK = 7
-    SKIP_REASON_UNLESS = 8
     SKIP_REASON_DEP_SKIPPED = 9
     SKIP_REASON_ATTR = 10
     SKIP_REASON_DESC = {
@@ -142,7 +141,6 @@ class Item:
         SKIP_REASON_INTERACTIVE_ONLY: _("interactive only"),
         SKIP_REASON_NO_TRIGGER: _("not triggered"),
         SKIP_REASON_SOFTLOCK: _("soft locked"),
-        SKIP_REASON_UNLESS: _("unless"),
         SKIP_REASON_DEP_SKIPPED: _("dependency skipped"),
         SKIP_REASON_ATTR: _("attribute"),
     }
@@ -243,7 +241,7 @@ class Item:
                 self.attributes.setdefault(key, value)
 
         if self.cascade_skip is None:
-            self.cascade_skip = not (self.skip or self.triggered or self.unless)
+            self.cascade_skip = not (self.skip or self.triggered)
 
         if self.id in self.triggers:
             raise BundleError(_(
@@ -326,7 +324,7 @@ class Item:
     @cached_property
     def cached_unless_result(self):
         """
-        Returns True if 'unless' wants to skip this item.
+        Returns True if the item's unless condition is satisfied.
         """
         if self.unless and (self.ITEM_TYPE_NAME == 'action' or not self.cached_status.correct):
             with io.job(_("{node}  {bundle}  {item}  running 'unless' ...").format(
@@ -574,13 +572,7 @@ class Item:
                     status_code = self.STATUS_SKIPPED
                     details = self.SKIP_REASON_FAULT_UNAVAILABLE
             else:
-                if self.cached_unless_result:
-                    io.debug(_(
-                        "'unless' for {item} on {node} succeeded, not fixing"
-                    ).format(item=self.id, node=self.node.name))
-                    status_code = self.STATUS_SKIPPED
-                    details = self.SKIP_REASON_UNLESS
-                elif status_before.correct:
+                if status_before.correct or self.cached_unless_result:
                     status_code = self.STATUS_OK
                 elif show_diff or interactive:
                     if status_before.must_be_created:

@@ -84,6 +84,7 @@ def test_precedes_unless(tmpdir):
 
     stdout, stderr, rcode = run("bw apply localhost", path=str(tmpdir))
     assert rcode == 0
+    assert b'0 skipped' in stdout
 
     with open(join(str(tmpdir), "file")) as f:
         content = f.read()
@@ -169,6 +170,7 @@ def test_precedes_unless3(tmpdir):
 
     stdout, stderr, rcode = run("bw apply localhost", path=str(tmpdir))
     assert rcode == 0
+    assert b'0 skipped' in stdout
 
     with open(join(str(tmpdir), "file")) as f:
         content = f.read()

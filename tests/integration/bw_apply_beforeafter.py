@@ -1,5 +1,7 @@
 from os.path import exists, join
 
+import pytest
+
 from bundlewrap.utils.testing import host_os, make_repo, run
 
 
@@ -127,7 +129,8 @@ def test_after_fail_no_skip(tmpdir):
         assert f.read() == "b\n"
 
 
-def test_before_fail_skip_with_needs(tmpdir):
+@pytest.mark.parametrize('unless', ['', 'false'])
+def test_before_fail_skip_with_needs(tmpdir, unless):
     make_repo(
         tmpdir,
         bundles={
@@ -136,6 +139,7 @@ def test_before_fail_skip_with_needs(tmpdir):
                     'actions': {
                         "a": {
                             'command': "false",
+                            'unless': unless,
                             'before': {"action:b"},
                         },
                         "b": {

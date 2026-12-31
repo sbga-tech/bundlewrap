@@ -190,14 +190,9 @@ def handle_apply_result(
     deleted=None,
     show_skipped_items=True,
 ):
-    if status_code == Item.STATUS_SKIPPED and details in (
-        Item.SKIP_REASON_NO_TRIGGER,
-        Item.SKIP_REASON_UNLESS,
+    if status_code == Item.STATUS_SKIPPED and (
+        details == Item.SKIP_REASON_NO_TRIGGER or not show_skipped_items
     ):
-        # skipped for "unless" or "not triggered", don't output those
-        return
-
-    if status_code == Item.STATUS_SKIPPED and not show_skipped_items:
         return
 
     formatted_result = format_item_result(

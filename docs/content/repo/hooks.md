@@ -50,7 +50,12 @@ Called each time a `bw apply` command completes processing an action.
 
 `duration` How long the action was running (timedelta).
 
-`status`: One of `bundlewrap.items.Item.STATUS_FAILED`, `bundlewrap.items.Item.STATUS_SKIPPED`, or `bundlewrap.items.Item.STATUS_ACTION_SUCCEEDED`.
+`status`: One of the following constants from `bundlewrap.items.Item`:
+
+* `STATUS_OK`: The `unless` condition was satisfied, so the action command did not run.
+* `STATUS_ACTION_SUCCEEDED`: The action command ran and met its expectations.
+* `STATUS_FAILED`: The action command ran but did not meet its expectations.
+* `STATUS_SKIPPED`: The action was skipped, for example because it was declined interactively.
 
 ---
 

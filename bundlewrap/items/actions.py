@@ -107,12 +107,7 @@ class Action(Item):
                     may_fail=True,
                 )
             if unless_result.return_code == 0:
-                io.debug(_("{node}:{bundle}:action:{name}: failed 'unless', not running").format(
-                    bundle=self.bundle.name,
-                    name=self.name,
-                    node=self.bundle.node.name,
-                ))
-                return (self.STATUS_SKIPPED, self.SKIP_REASON_UNLESS, None, None)
+                return (self.STATUS_OK, None, None, None)
 
         question_body = ""
         if self.attributes['data_stdin'] is not None:

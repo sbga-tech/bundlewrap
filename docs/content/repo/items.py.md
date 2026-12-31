@@ -242,24 +242,23 @@ Set this to `True` to always skip this item. This is useful if you just want to 
 
 ## unless
 
-Another builtin item attribute is `unless`. For example, it can be used to construct a one-off file item where BundleWrap will only create the file once, but won't check or modify its contents once it exists.
+Use `unless` to accept the current state without making a change. For example, create a file only if it does not exist:
 
 	files = {
 	    "/path/to/file": {
 	        [...]
-	        "unless": "test -x /path/to/file",
+	        "unless": "test -e /path/to/file",
 	    },
 	}
 
-This will run `test -x /path/to/file` before doing anything with the item. If the command returns 0, no action will be taken to "correct" the item.
+When the command exits with status 0, `bw apply` counts the item as OK. Items that need it can proceed, but it fires no triggers. For items with a checkable state, BundleWrap only runs `unless` if the state needs fixing.
 
-Another common use for `unless` is with actions that perform some sort of install operation. In this case, the `unless` condition makes sure the install operation is only performed when it is needed instead of every time you run `bw apply`. In scenarios like this you will probably want to set `cascade_skip` to `False` so that skipping the installation (because the thing is already installed) will not cause every item that depends on the installed thing to be skipped. Example:
+An action can use `unless` to install a program just once:
 
 	actions = {
 	    'download_thing': {
 	    	'command': "wget http://example.com/thing.bin -O /opt/thing.bin && chmod +x /opt/thing.bin",
 	    	'unless': "test -x /opt/thing.bin",
-	    	'cascade_skip': False,
 	    },
 	    'run_thing': {
 	        'command': "/opt/thing.bin",
@@ -267,7 +266,7 @@ Another common use for `unless` is with actions that perform some sort of instal
 	    },
 	}
 
-If `action:download_thing` would not set `cascade_skip` to `False`, `action:run_thing` would only be executed once: directly after the thing has been downloaded. On subsequent runs, `action:download_thing` will fail the `unless` condition and be skipped. This would also cause all items that depend on it to be skipped, including `action:run_thing`.
+If the executable is already present, `action:run_thing` can run without a download. If the download fails or you decline it in interactive mode, BundleWrap skips `action:run_thing`.
 
 <div class="alert alert-warning">The commands you choose for <code>unless</code> should not change the state of your node. Otherwise, running <code>bw verify</code> might unexpectedly interfere with your nodes.</div>
 
@@ -286,7 +285,6 @@ There are some situations where you don't want to default behavior of skipping e
 * because they haven't been triggered or
 * because one of their dependencies was skipped or
 * because one of their dependencies failed or
-* they failed their `unless` condition or
 * the `skip` attribute was set or
 * because an [action](../items/action.md) had its `interactive` attribute set to `True` during a non-interactive run
 
@@ -305,7 +303,7 @@ The following example will offer to run an `apt-get update` before installing a 
 	    },
 	}
 
-`cascade_skip` defaults to `True`. However, if the item uses the `unless` or `skip` attributes or is triggered, the default changes to `False`. Most of the time, this is what you'll want.
+`cascade_skip` defaults to `True` unless the item has `skip` or `triggered` set to `True`.
 
 <br>
 

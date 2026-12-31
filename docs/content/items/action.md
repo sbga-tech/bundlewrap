@@ -1,6 +1,6 @@
 # Actions
 
-Actions will be run on every `bw apply`. They differ from regular items in that they cannot be "correct" in the first place. They can only succeed or fail.
+By default, actions run on every `bw apply`. If an [`unless` command](../repo/items.py.md#unless) exits with status 0, BundleWrap counts the action as OK without running it or firing its triggers.
 
     actions = {
         'check_if_its_still_linux': {
